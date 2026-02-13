@@ -486,12 +486,177 @@ ul, ol {
     opacity: 0.9;
     margin: 0;
 }
-
+/* ========== Hero Image Updated ========== */
 .hero-image {
     display: flex;
     justify-content: center;
     align-items: center;
 }
+
+.image-card {
+    width: 400px;
+    height: 500px;
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    border: 5px solid rgba(255, 255, 255, 0.2);
+    animation: float 3s ease-in-out infinite;
+    transition: all 0.3s ease;
+}
+
+.image-card:hover {
+    transform: scale(1.05) translateY(-10px);
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.4);
+}
+
+/* تأثير الضوء المتحرك */
+.image-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(
+        45deg,
+        transparent,
+        rgba(255, 255, 255, 0.1),
+        transparent
+    );
+    transform: rotate(45deg);
+    animation: shine 3s infinite;
+}
+
+@keyframes shine {
+    0% {
+        transform: translateX(-100%) translateY(-100%) rotate(45deg);
+    }
+    100% {
+        transform: translateX(100%) translateY(100%) rotate(45deg);
+    }
+}
+
+/* إطار متحرك */
+.image-card::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    right: -5px;
+    bottom: -5px;
+    border-radius: 25px;
+    border: 2px solid var(--secondary-color);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.image-card:hover::after {
+    opacity: 1;
+}
+
+
+.mosque-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.image-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
+    padding: 30px 20px;
+    color: white;
+    text-align: center;
+    transform: translateY(100%);
+    transition: transform 0.4s ease;
+}
+
+.image-card:hover .image-overlay {
+    transform: translateY(0);
+}
+
+.image-overlay i {
+    font-size: 2.5rem;
+    color: var(--secondary-color);
+    margin-bottom: 10px;
+}
+
+.image-overlay p {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+/* Floating Animation */
+@keyframes float {
+    0%, 100% { 
+        transform: translateY(0px); 
+    }
+    50% { 
+        transform: translateY(-20px); 
+    }
+}
+
+/* Backup for old floating-card (إذا كنت تستخدمه في مكان آخر) */
+.floating-card {
+    width: 300px;
+    height: 300px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-xl);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    animation: float 3s ease-in-out infinite;
+}
+
+.icon-large {
+    font-size: 8rem;
+    color: var(--secondary-color);
+}
+
+/* Responsive للصورة */
+@media (max-width: 992px) {
+    .hero-content {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .image-card {
+        width: 350px;
+        height: 450px;
+        margin: 40px auto 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .image-card {
+        width: 300px;
+        height: 400px;
+    }
+
+    .image-overlay p {
+        font-size: 1rem;
+    }
+
+    .image-overlay i {
+        font-size: 2rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .image-card {
+        width: 250px;
+        height: 350px;
+    }
+}
+
 
 .floating-card {
     width: 300px;
@@ -1034,6 +1199,60 @@ select {
     background-position: left 10px center;
     background-size: 20px;
     padding-left: 40px;
+}
+
+
+/* صورة حقيقية للشيخ */
+.leader-photo {
+    width: 250px;
+    height: 250px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 8px solid var(--secondary-color);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    transition: all 0.4s ease;
+}
+
+.leader-card:hover .leader-photo {
+    transform: scale(1.05);
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4);
+    border-color: var(--primary-color);
+}
+
+/* إطار ذهبي متوهج حول الصورة */
+.leader-photo {
+    position: relative;
+    animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+    from {
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.5),
+                    0 0 30px rgba(212, 175, 55, 0.3),
+                    0 0 40px rgba(212, 175, 55, 0.2);
+    }
+    to {
+        box-shadow: 0 0 30px rgba(212, 175, 55, 0.8),
+                    0 0 40px rgba(212, 175, 55, 0.5),
+                    0 0 50px rgba(212, 175, 55, 0.3);
+    }
+}
+
+
+/* صورة حقيقية للشخص */
+.team-photo {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid var(--bg-white);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    transition: all 0.3s ease;
+}
+
+.team-card:hover .team-photo {
+    transform: scale(1.1);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.3);
 }
 
 /* ========== Registration Form ========== */

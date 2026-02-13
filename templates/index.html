@@ -33,28 +33,28 @@
                     <div class="stat-item" data-aos="fade-up" data-aos-delay="100">
                         <div class="stat-icon"><i class="fas fa-users"></i></div>
                         <div class="stat-content">
-                            <h3 class="stat-number">{{ statistics.students }}+</h3>
+                            <h3 class="stat-number" data-target="{{ statistics.students }}">0</h3>
                             <p>طالب وطالبة</p>
                         </div>
                     </div>
                     <div class="stat-item" data-aos="fade-up" data-aos-delay="200">
                         <div class="stat-icon"><i class="fas fa-graduation-cap"></i></div>
                         <div class="stat-content">
-                            <h3 class="stat-number">{{ statistics.graduates }}+</h3>
+                            <h3 class="stat-number" data-target="{{ statistics.graduates }}">0</h3>
                             <p>خريج حافظ</p>
                         </div>
                     </div>
                     <div class="stat-item" data-aos="fade-up" data-aos-delay="300">
                         <div class="stat-icon"><i class="fas fa-chalkboard-teacher"></i></div>
                         <div class="stat-content">
-                            <h3 class="stat-number">{{ statistics.teachers }}+</h3>
+                            <h3 class="stat-number" data-target="{{ statistics.teachers }}">0</h3>
                             <p>معلم ومعلمة</p>
                         </div>
                     </div>
                     <div class="stat-item" data-aos="fade-up" data-aos-delay="400">
                         <div class="stat-icon"><i class="fas fa-calendar"></i></div>
                         <div class="stat-content">
-                            <h3 class="stat-number">{{ statistics.years }}</h3>
+                            <h3 class="stat-number" data-target="{{ statistics.years }}">0</h3>
                             <p>عام من العطاء</p>
                         </div>
                     </div>
@@ -62,8 +62,14 @@
             </div>
             
             <div class="hero-image" data-aos="fade-left" data-aos-delay="200">
-                <div class="floating-card">
-                    <i class="fas fa-quran icon-large"></i>
+                <div class="image-card">
+                    <img src="{{ url_for('static', filename='images/img2.jpeg') }}" 
+                         alt="المسجد النبوي الشريف" 
+                         class="mosque-image">
+                    <div class="image-overlay">
+                        <i class="fas fa-mosque"></i>
+                        <p>المدرسة الإلكترونية</p>
+                    </div>
                 </div>
             </div>
         </div>

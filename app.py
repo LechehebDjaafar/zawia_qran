@@ -148,29 +148,30 @@ SCHEDULE = [
 STRUCTURE = {
     'leadership': [
         {
-            'name': 'الشيخ أبو العباس أحمد التيجاني',
+            'name': 'الخليفة الشيخ سيدي محمد العيد التجاني التماسيني',
             'position': 'شيخ الطريقة التجانية',
             'description': 'مؤسس الطريقة التجانية ومرشدها الروحي',
-            'image': 'sheikh-tijani.jpg'
+            'image': 'sheikh-tijani.jpeg'
         }
     ],
     'administration': [
         {
-            'name': 'الشيخ محمد الأمين التيجاني',
+            'name': 'محمد البشير بن جعوان',
             'position': 'مدير المدرسة الإلكترونية',
             'email': 'director@zawiya-tijania.dz',
             'phone': '+213 555 123 456',
-            'description': 'إشراف عام على المدرسة وتطوير البرامج التعليمية'
+            'description': 'إشراف عام على المدرسة وتطوير البرامج التعليمية',
+            'image': 'mohamed-director.jpeg' , # أضف هذا السطر
         },
         {
-            'name': 'الأستاذ عبد الرحمان بن عمر',
+            'name': 'نجاح قادير',
             'position': 'المنسق الأكاديمي',
             'email': 'academic@zawiya-tijania.dz',
             'phone': '+213 555 234 567',
             'description': 'تنسيق البرامج والجداول الدراسية'
         },
         {
-            'name': 'الأستاذة فاطمة الزهراء',
+            'name': 'الأستاذة أمينة التجاني ',
             'position': 'مسؤولة قسم الإناث',
             'email': 'women@zawiya-tijania.dz',
             'phone': '+213 555 345 678',
@@ -179,27 +180,27 @@ STRUCTURE = {
     ],
     'teachers': [
         {
-            'name': 'الشيخ أحمد بن الحاج',
-            'position': 'معلم الفقه والسيرة',
-            'specialization': 'الفقه المالكي والسيرة النبوية',
-            'experience': '15 سنة'
+            'name': 'منى التجاني',
+            'position': 'أستاذة الفقه والسيرة',
+            'specialization': 'الفقه والسيرة النبوية',
+            'experience': '8 سنوات'
         },
         {
-            'name': 'الشيخ عمر الصالحي',
-            'position': 'معلم التجويد والقراءات',
-            'specialization': 'التجويد والقراءات العشر',
-            'experience': '12 سنة'
+            'name': 'نرجس التجاني',
+            'position': 'أستاذة التجويد',
+            'specialization': 'التجويد وأحكام التلاوة',
+            'experience': '6 سنوات'
         },
         {
-            'name': 'الأستاذ يوسف المبارك',
-            'position': 'معلم التحفيظ للأطفال',
+            'name': 'حدة قزوز',
+            'position': 'أستاذة تحفيظ القرآن',
             'specialization': 'تحفيظ القرآن للأطفال',
             'experience': '10 سنوات'
         }
     ],
     'technical': [
         {
-            'name': 'المهندس خالد بن محمد',
+            'name': 'المهندس نجاح قادير',
             'position': 'مسؤول الدعم التقني',
             'email': 'tech@zawiya-tijania.dz',
             'description': 'الدعم التقني والمساعدة في استخدام المنصة'
@@ -428,16 +429,51 @@ def server_error(e):
 
 # ==================== Main ====================
 
+# ==================== Main ====================
+
 if __name__ == '__main__':
-    print("🚀 تشغيل المدرسة الإلكترونية للزاوية التجانية")
+    import webbrowser
+    import threading
+    import time
+    
+    def open_browser():
+        """فتح المتصفح تلقائياً بعد بدء السيرفر"""
+        time.sleep(2)  # انتظر 2 ثانية حتى يبدأ السيرفر
+        print("🌐 فتح المتصفح...")
+        webbrowser.open('http://localhost:5000')
+    
+    # رسالة الترحيب
+    print()
+    print("🕌" + "=" * 58)
+    print("        المدرسة الإلكترونية للزاوية التجانية")
     print("=" * 60)
-    print("📍 الموقع: http://localhost:5000")
-    print("📍 الموقع الخارجي: http://0.0.0.0:5000")
+    print()
+    print("✨ جاري تشغيل السيرفر...")
+    print("🌐 سيتم فتح المتصفح تلقائياً بعد ثوانٍ...")
+    print()
+    print("📍 العنوان: http://localhost:5000")
+    print("📍 العنوان البديل: http://127.0.0.1:5000")
+    print()
+    print("⚠️  ملاحظات مهمة:")
+    print("   • لا تغلق هذه النافذة أثناء استخدام التطبيق")
+    print("   • لإيقاف السيرفر: اضغط Ctrl+C أو أغلق النافذة")
+    print()
     print("=" * 60)
-    print("✨ المميزات:")
-    print("   - التسجيل الإلكتروني")
-    print("   - جداول الحصص التفاعلية")
-    print("   - QR Codes للحصص")
-    print("   - حفظ البيانات في Excel")
-    print("=" * 60)
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    print()
+    
+    # تشغيل المتصفح في خيط منفصل
+    browser_thread = threading.Thread(target=open_browser)
+    browser_thread.daemon = True
+    browser_thread.start()
+    
+    # تشغيل Flask
+    try:
+        app.run(debug=False, host='0.0.0.0', port=5000, use_reloader=False)
+    except KeyboardInterrupt:
+        print()
+        print()
+        print("🛑 إيقاف السيرفر...")
+        print("✅ تم الإيقاف بنجاح")
+        print()
+        print("شكراً لاستخدامك المدرسة الإلكترونية")
+        print("=" * 60)

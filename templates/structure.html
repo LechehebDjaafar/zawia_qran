@@ -27,9 +27,17 @@
         {% for leader in structure.leadership %}
         <div class="leader-card" data-aos="zoom-in">
             <div class="leader-image-container">
+                {% if leader.image %}
+                <!-- صورة حقيقية للشيخ -->
+                <img src="{{ url_for('static', filename='images/' + leader.image) }}"
+                    alt="{{ leader.name }}"
+                    class="leader-photo">
+                {% else %}
+                <!-- أيقونة افتراضية -->
                 <div class="leader-image-placeholder">
                     <i class="fas fa-user-tie"></i>
                 </div>
+                {% endif %}
             </div>
             <div class="leader-info">
                 <h2>{{ leader.name }}</h2>
@@ -45,6 +53,7 @@
     </div>
 </section>
 
+
 <!-- Administration Section -->
 <section class="section administration-section">
     <div class="container">
@@ -54,34 +63,43 @@
             <p class="section-description">فريق إداري متخصص لضمان سير العملية التعليمية بأفضل صورة</p>
         </div>
         
-        <div class="team-grid">
-            {% for admin in structure.administration %}
-            <div class="team-card" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
-                <div class="team-image">
-                    <div class="team-image-placeholder">
-                        <i class="fas fa-user-circle"></i>
-                    </div>
+    <div class="team-grid">
+        {% for admin in structure.administration %}
+        <div class="team-card" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+            <div class="team-image">
+                {% if admin.image %}
+                <!-- صورة حقيقية للشخص -->
+                <img src="{{ url_for('static', filename='images/' + admin.image) }}"
+                    alt="{{ admin.name }}"
+                    class="team-photo">
+                {% else %}
+                <!-- أيقونة افتراضية -->
+                <div class="team-image-placeholder">
+                    <i class="fas fa-user-circle"></i>
                 </div>
-                <div class="team-content">
-                    <h3>{{ admin.name }}</h3>
-                    <p class="team-position">{{ admin.position }}</p>
-                    <p class="team-description">{{ admin.description }}</p>
-                    <div class="team-contact">
-                        {% if admin.email %}
-                        <a href="mailto:{{ admin.email }}" class="contact-link">
-                            <i class="fas fa-envelope"></i> {{ admin.email }}
-                        </a>
-                        {% endif %}
-                        {% if admin.phone %}
-                        <a href="tel:{{ admin.phone }}" class="contact-link">
-                            <i class="fas fa-phone"></i> {{ admin.phone }}
-                        </a>
-                        {% endif %}
-                    </div>
+                {% endif %}
+            </div>
+            <div class="team-content">
+                <h3>{{ admin.name }}</h3>
+                <p class="team-position">{{ admin.position }}</p>
+                <p class="team-description">{{ admin.description }}</p>
+                <div class="team-contact">
+                    {% if admin.email %}
+                    <a href="mailto:{{ admin.email }}" class="contact-link">
+                        <i class="fas fa-envelope"></i> {{ admin.email }}
+                    </a>
+                    {% endif %}
+                    {% if admin.phone %}
+                    <a href="tel:{{ admin.phone }}" class="contact-link">
+                        <i class="fas fa-phone"></i> {{ admin.phone }}
+                    </a>
+                    {% endif %}
                 </div>
             </div>
-            {% endfor %}
         </div>
+        {% endfor %}
+    </div>
+
     </div>
 </section>
 
