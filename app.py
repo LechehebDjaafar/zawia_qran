@@ -1,5 +1,6 @@
-from flask import Flask, render_template, request, jsonify, redirect, url_for, flash
+from flask import Flask, render_template, request, jsonify, redirect, url_for, flash, session, send_file
 from flask_cors import CORS
+from functools import wraps
 import pandas as pd
 import qrcode
 import os
@@ -7,6 +8,7 @@ from datetime import datetime
 import uuid
 from werkzeug.utils import secure_filename
 
+# إنشاء التطبيق
 app = Flask(__name__)
 app.secret_key = 'zawiya-tijania-secret-key-2026'
 CORS(app)
@@ -17,6 +19,10 @@ CONTACT_FILE = 'data/contacts.xlsx'
 QRCODE_DIR = 'static/qrcodes'
 UPLOAD_FOLDER = 'static/uploads'
 
+# بيانات الأدمن
+ADMIN_USERNAME = 'admin'
+ADMIN_PASSWORD = 'admin'
+
 # إنشاء المجلدات
 for folder in ['data', QRCODE_DIR, UPLOAD_FOLDER, 'static/images']:
     os.makedirs(folder, exist_ok=True)
@@ -24,8 +30,8 @@ for folder in ['data', QRCODE_DIR, UPLOAD_FOLDER, 'static/images']:
 # إنشاء ملف Excel للطلاب
 if not os.path.exists(EXCEL_FILE):
     df = pd.DataFrame(columns=[
-        'رقم التسجيل', 'معرف فريد', 'الاسم', 'اللقب', 'العمر', 
-        'الجنس', 'مكان الإقامة', 'الولاية', 'رقم الهاتف', 
+        'رقم التسجيل', 'معرف فريد', 'الاسم', 'اللقب', 'العمر',
+        'الجنس', 'مكان الإقامة', 'الولاية', 'رقم الهاتف',
         'البريد الإلكتروني', 'البرنامج المختار', 'تاريخ التسجيل', 'الحالة'
     ])
     df.to_excel(EXCEL_FILE, index=False, engine='openpyxl')
@@ -33,7 +39,7 @@ if not os.path.exists(EXCEL_FILE):
 # إنشاء ملف Excel للرسائل
 if not os.path.exists(CONTACT_FILE):
     df = pd.DataFrame(columns=[
-        'رقم', 'الاسم', 'البريد الإلكتروني', 'رقم الهاتف', 
+        'رقم', 'الاسم', 'البريد الإلكتروني', 'رقم الهاتف',
         'الموضوع', 'الرسالة', 'التاريخ', 'الحالة'
     ])
     df.to_excel(CONTACT_FILE, index=False, engine='openpyxl')
@@ -161,7 +167,7 @@ STRUCTURE = {
             'email': 'director@zawiya-tijania.dz',
             'phone': '+213 555 123 456',
             'description': 'إشراف عام على المدرسة وتطوير البرامج التعليمية',
-            'image': 'mohamed-director.jpeg' , # أضف هذا السطر
+            'image': 'mohamed-director.jpeg'
         },
         {
             'name': 'نجاح قادير',
@@ -171,7 +177,7 @@ STRUCTURE = {
             'description': 'تنسيق البرامج والجداول الدراسية'
         },
         {
-            'name': 'الأستاذة أمينة التجاني ',
+            'name': 'الأستاذة أمينة التجاني',
             'position': 'مسؤولة قسم الإناث',
             'email': 'women@zawiya-tijania.dz',
             'phone': '+213 555 345 678',
@@ -217,13 +223,24 @@ STATISTICS = {
     'years': 223
 }
 
-# ==================== Routes ====================
+# ==================== Decorators ====================
+
+def login_required(f):
+    """Decorator لحماية صفحات الأدمن"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'admin_logged_in' not in session:
+            return redirect(url_for('admin_login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+# ==================== Public Routes ====================
 
 @app.route('/')
 def index():
     """الصفحة الرئيسية"""
-    return render_template('index.html', 
-                         programs=PROGRAMS, 
+    return render_template('index.html',
+                         programs=PROGRAMS,
                          statistics=STATISTICS)
 
 @app.route('/register')
@@ -241,6 +258,170 @@ def structure_page():
     """صفحة الهيكل التنظيمي"""
     return render_template('structure.html', structure=STRUCTURE)
 
+@app.route('/schedule/<student_id>')
+def schedule_page(student_id):
+    """صفحة جدول الحصص للطالب"""
+    try:
+        df = pd.read_excel(EXCEL_FILE, engine='openpyxl')
+        student = df[df['معرف فريد'] == student_id]
+        
+        if student.empty:
+            flash('معرف الطالب غير صحيح', 'error')
+            return redirect(url_for('index'))
+        
+        student_data = student.iloc[0].to_dict()
+        student_program = student_data['البرنامج المختار']
+        filtered_schedule = [s for s in SCHEDULE 
+                           if s['program'] == student_program or 
+                           s['program'] in ['review', 'tijani']]
+        
+        qrcodes = {}
+        for schedule in filtered_schedule:
+            qr_filename = f"qr_{schedule['id']}_{student_id}.png"
+            qrcodes[schedule['id']] = qr_filename
+        
+        return render_template('schedule.html',
+                             student=student_data,
+                             schedules=filtered_schedule,
+                             qrcodes=qrcodes,
+                             all_programs=PROGRAMS)
+    except Exception as e:
+        print(f"Error in schedule_page: {str(e)}")
+        flash('حدث خطأ في تحميل الجدول', 'error')
+        return redirect(url_for('index'))
+
+# ==================== Admin Routes ====================
+
+@app.route('/admin')
+def admin_redirect():
+    """إعادة توجيه /admin إلى صفحة التسجيل"""
+    return redirect(url_for('admin_login'))
+
+@app.route('/admin/login', methods=['GET', 'POST'])
+def admin_login():
+    """صفحة تسجيل دخول الأدمن"""
+    if request.method == 'POST':
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+        
+        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session['admin_logged_in'] = True
+            return jsonify({'success': True})
+        else:
+            return jsonify({
+                'success': False, 
+                'message': 'اسم المستخدم أو كلمة المرور خاطئة'
+            }), 401
+    
+    return render_template('admin_login.html')
+
+@app.route('/admin/logout')
+def admin_logout():
+    """تسجيل خروج الأدمن"""
+    session.pop('admin_logged_in', None)
+    flash('تم تسجيل الخروج بنجاح', 'success')
+    return redirect(url_for('admin_login'))
+
+@app.route('/admin/dashboard')
+@login_required
+def admin_dashboard():
+    """لوحة تحكم الأدمن"""
+    try:
+        df = pd.read_excel(EXCEL_FILE, engine='openpyxl')
+        students = df.to_dict('records')
+        
+        stats = {
+            'total': len(df),
+            'active': len(df[df['الحالة'] == 'نشط']) if not df.empty else 0,
+            'programs': df['البرنامج المختار'].value_counts().to_dict() if not df.empty else {},
+            'recent': len(df[pd.to_datetime(df['تاريخ التسجيل'], errors='coerce') >= 
+                           pd.Timestamp.now() - pd.Timedelta(days=7)]) if not df.empty else 0
+        }
+        
+        return render_template('admin_dashboard.html', 
+                             students=students, 
+                             stats=stats,
+                             schedules=SCHEDULE,
+                             programs=PROGRAMS)
+    except Exception as e:
+        print(f"Error in admin dashboard: {str(e)}")
+        return f"Error loading dashboard: {str(e)}", 500
+
+@app.route('/admin/update-schedule', methods=['POST'])
+@login_required
+def update_schedule():
+    """تحديث رابط حصة"""
+    try:
+        data = request.get_json()
+        schedule_id = int(data['id'])
+        new_link = data['meet_link']
+        
+        for schedule in SCHEDULE:
+            if schedule['id'] == schedule_id:
+                schedule['meet_link'] = new_link
+                
+                qr_filename = f"qr_schedule_{schedule_id}_updated.png"
+                qr_path = os.path.join(QRCODE_DIR, qr_filename)
+                
+                qr = qrcode.QRCode(
+                    version=1,
+                    error_correction=qrcode.constants.ERROR_CORRECT_L,
+                    box_size=10,
+                    border=4
+                )
+                qr.add_data(new_link)
+                qr.make(fit=True)
+                img = qr.make_image(fill_color="black", back_color="white")
+                img.save(qr_path)
+                
+                return jsonify({
+                    'success': True, 
+                    'message': 'تم تحديث الرابط وإنشاء QR Code جديد',
+                    'qr_code': qr_filename
+                })
+        
+        return jsonify({'success': False, 'message': 'الحصة غير موجودة'}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/admin/export-students')
+@login_required
+def export_students():
+    """تصدير بيانات الطلاب إلى Excel"""
+    try:
+        return send_file(
+            EXCEL_FILE, 
+            as_attachment=True, 
+            download_name=f'students_export_{datetime.now().strftime("%Y%m%d")}.xlsx'
+        )
+    except Exception as e:
+        flash(f'خطأ في التصدير: {str(e)}', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/get-emails', methods=['POST'])
+@login_required
+def get_emails():
+    """الحصول على إيميلات الطلاب"""
+    try:
+        data = request.get_json()
+        program = data.get('program', 'all')
+        
+        df = pd.read_excel(EXCEL_FILE, engine='openpyxl')
+        
+        if program != 'all':
+            df = df[df['البرنامج المختار'] == program]
+        
+        emails = df['البريد الإلكتروني'].tolist()
+        
+        return jsonify({
+            'success': True, 
+            'emails': emails,
+            'count': len(emails)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 # ==================== APIs ====================
 
 @app.route('/api/register', methods=['POST'])
@@ -248,20 +429,15 @@ def register_student():
     """API لتسجيل طالب جديد"""
     try:
         data = request.get_json()
-        
-        # التحقق من البيانات المطلوبة
         required_fields = ['firstName', 'lastName', 'age', 'phone', 'email', 'address', 'state', 'program']
+        
         for field in required_fields:
             if not data.get(field):
                 return jsonify({'success': False, 'message': f'الحقل {field} مطلوب'}), 400
         
-        # قراءة الملف الحالي
         df = pd.read_excel(EXCEL_FILE, engine='openpyxl')
-        
-        # توليد معرف فريد
         student_id = 'STD' + str(uuid.uuid4())[:8].upper()
         
-        # إنشاء سجل جديد
         new_record = {
             'رقم التسجيل': len(df) + 1,
             'معرف فريد': student_id,
@@ -278,11 +454,9 @@ def register_student():
             'الحالة': 'نشط'
         }
         
-        # إضافة السجل
         df = pd.concat([df, pd.DataFrame([new_record])], ignore_index=True)
         df.to_excel(EXCEL_FILE, index=False, engine='openpyxl')
         
-        # إنشاء QR codes للحصص المتعلقة بالبرنامج المختار
         create_qr_codes_for_student(student_id, data['program'])
         
         return jsonify({
@@ -290,24 +464,17 @@ def register_student():
             'message': 'تم التسجيل بنجاح',
             'student_id': student_id
         }), 201
-        
     except Exception as e:
         print(f"Error in register: {str(e)}")
-        return jsonify({
-            'success': False,
-            'message': f'حدث خطأ: {str(e)}'
-        }), 500
+        return jsonify({'success': False, 'message': f'حدث خطأ: {str(e)}'}), 500
 
 @app.route('/api/contact', methods=['POST'])
 def submit_contact():
     """API لإرسال رسالة اتصال"""
     try:
         data = request.get_json()
-        
-        # قراءة الملف الحالي
         df = pd.read_excel(CONTACT_FILE, engine='openpyxl')
         
-        # إنشاء سجل جديد
         new_record = {
             'رقم': len(df) + 1,
             'الاسم': data['name'],
@@ -319,7 +486,6 @@ def submit_contact():
             'الحالة': 'جديدة'
         }
         
-        # إضافة السجل
         df = pd.concat([df, pd.DataFrame([new_record])], ignore_index=True)
         df.to_excel(CONTACT_FILE, index=False, engine='openpyxl')
         
@@ -327,47 +493,8 @@ def submit_contact():
             'success': True,
             'message': 'تم إرسال رسالتك بنجاح. سنتواصل معك قريباً'
         }), 201
-        
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'message': f'حدث خطأ: {str(e)}'
-        }), 500
-
-@app.route('/schedule/<student_id>')
-def schedule_page(student_id):
-    """صفحة جدول الحصص للطالب"""
-    try:
-        # قراءة بيانات الطالب
-        df = pd.read_excel(EXCEL_FILE, engine='openpyxl')
-        student = df[df['معرف فريد'] == student_id]
-        
-        if student.empty:
-            flash('معرف الطالب غير صحيح', 'error')
-            return redirect(url_for('index'))
-        
-        student_data = student.iloc[0].to_dict()
-        
-        # تصفية الحصص حسب البرنامج المختار
-        student_program = student_data['البرنامج المختار']
-        filtered_schedule = [s for s in SCHEDULE if s['program'] == student_program or s['program'] == 'review' or s['program'] == 'tijani']
-        
-        # QR codes
-        qrcodes = {}
-        for schedule in filtered_schedule:
-            qr_filename = f"qr_{schedule['id']}_{student_id}.png"
-            qrcodes[schedule['id']] = qr_filename
-        
-        return render_template('schedule.html', 
-                             student=student_data,
-                             schedules=filtered_schedule,
-                             qrcodes=qrcodes,
-                             all_programs=PROGRAMS)
-    
-    except Exception as e:
-        print(f"Error in schedule_page: {str(e)}")
-        flash('حدث خطأ في تحميل الجدول', 'error')
-        return redirect(url_for('index'))
+        return jsonify({'success': False, 'message': f'حدث خطأ: {str(e)}'}), 500
 
 @app.route('/api/schedules')
 def get_schedules():
@@ -388,7 +515,8 @@ def get_statistics():
             'total_students': len(df),
             'active_students': len(df[df['الحالة'] == 'نشط']),
             'programs_distribution': df['البرنامج المختار'].value_counts().to_dict() if not df.empty else {},
-            'recent_registrations': len(df[pd.to_datetime(df['تاريخ التسجيل']) >= pd.Timestamp.now() - pd.Timedelta(days=30)]) if not df.empty else 0
+            'recent_registrations': len(df[pd.to_datetime(df['تاريخ التسجيل'], errors='coerce') >= 
+                                         pd.Timestamp.now() - pd.Timedelta(days=30)]) if not df.empty else 0
         }
         return jsonify(stats)
     except:
@@ -398,7 +526,9 @@ def get_statistics():
 
 def create_qr_codes_for_student(student_id, program):
     """إنشاء QR codes للطالب"""
-    relevant_schedules = [s for s in SCHEDULE if s['program'] == program or s['program'] in ['review', 'tijani']]
+    relevant_schedules = [s for s in SCHEDULE 
+                         if s['program'] == program or 
+                         s['program'] in ['review', 'tijani']]
     
     for schedule in relevant_schedules:
         qr_filename = f"qr_{schedule['id']}_{student_id}.png"
@@ -409,11 +539,10 @@ def create_qr_codes_for_student(student_id, program):
                 version=1,
                 error_correction=qrcode.constants.ERROR_CORRECT_L,
                 box_size=10,
-                border=4,
+                border=4
             )
             qr.add_data(schedule['meet_link'])
             qr.make(fit=True)
-            
             img = qr.make_image(fill_color="black", back_color="white")
             img.save(qr_path)
 
@@ -429,51 +558,45 @@ def server_error(e):
 
 # ==================== Main ====================
 
-# ==================== Main ====================
-
 if __name__ == '__main__':
     import webbrowser
     import threading
     import time
     
     def open_browser():
-        """فتح المتصفح تلقائياً بعد بدء السيرفر"""
-        time.sleep(2)  # انتظر 2 ثانية حتى يبدأ السيرفر
-        print("🌐 فتح المتصفح...")
+        """Open browser automatically"""
+        time.sleep(2)
+        print("\n>>> Opening browser...")
         webbrowser.open('http://localhost:5000')
     
-    # رسالة الترحيب
-    print()
-    print("🕌" + "=" * 58)
-    print("        المدرسة الإلكترونية للزاوية التجانية")
-    print("=" * 60)
-    print()
-    print("✨ جاري تشغيل السيرفر...")
-    print("🌐 سيتم فتح المتصفح تلقائياً بعد ثوانٍ...")
-    print()
-    print("📍 العنوان: http://localhost:5000")
-    print("📍 العنوان البديل: http://127.0.0.1:5000")
-    print()
-    print("⚠️  ملاحظات مهمة:")
-    print("   • لا تغلق هذه النافذة أثناء استخدام التطبيق")
-    print("   • لإيقاف السيرفر: اضغط Ctrl+C أو أغلق النافذة")
-    print()
-    print("=" * 60)
-    print()
+    # Banner
+    print("\n" + "=" * 70)
+    print(" " * 18 + "ZAWIYA TIJANIA ELECTRONIC SCHOOL")
+    print("=" * 70)
+    print("\n  Server Status: STARTING...\n")
+    print("  [1/3] Loading application...")
+    print("  [2/3] Preparing web server...")
+    print("  [3/3] Starting on port 5000...")
+    print("\n" + "=" * 70)
+    print("\n  STATUS: Server is running!\n")
+    print("  Access URLs:")
+    print("    - http://localhost:5000")
+    print("    - http://localhost:5000/admin (Admin Panel)\n")
+    print("  [!] Keep this window open")
+    print("  [!] Press Ctrl+C to stop\n")
+    print("=" * 70 + "\n")
     
-    # تشغيل المتصفح في خيط منفصل
+    # Start browser
     browser_thread = threading.Thread(target=open_browser)
     browser_thread.daemon = True
     browser_thread.start()
     
-    # تشغيل Flask
+    # Run Flask
     try:
         app.run(debug=False, host='0.0.0.0', port=5000, use_reloader=False)
     except KeyboardInterrupt:
-        print()
-        print()
-        print("🛑 إيقاف السيرفر...")
-        print("✅ تم الإيقاف بنجاح")
-        print()
-        print("شكراً لاستخدامك المدرسة الإلكترونية")
-        print("=" * 60)
+        print("\n\n" + "=" * 70)
+        print("\n  Shutting down server...")
+        print("  Server stopped successfully!\n")
+        print("  Thank you for using Zawiya Electronic School\n")
+        print("=" * 70 + "\n")
